@@ -1,0 +1,334 @@
+================================================
+an indented line wraps the text of a list item
+================================================
+
+* Item one.
+  Second.
+
+---
+
+(document
+  (block_element
+    (section_block
+      (list
+        (unordered_list
+          (unordered_list_item
+            (unordered_list_marker
+              (list_marker_star))
+            (line)))))))
+
+================================================
+an indented line wraps the text of an ordered list item
+================================================
+
+. Step one.
+   Second.
+
+---
+
+(document
+  (block_element
+    (section_block
+      (list
+        (ordered_list
+          (ordered_list_item
+            (ordered_list_marker
+              (list_marker_dot))
+            (line)))))))
+
+================================================
+an indented list line does not wrap the item text
+================================================
+
+* a
+  * b
+
+---
+
+(document
+  (block_element
+    (section_block
+      (list
+        (unordered_list
+          (unordered_list_item
+            (unordered_list_marker
+              (list_marker_star))
+            (line))))))
+  (block_element
+    (section_block
+      (ident_block
+        (ident_block_line
+          (ident_marker))))))
+
+================================================
+an indented line wraps an admonition paragraph
+================================================
+
+NOTE: First.
+  Second.
+
+---
+
+(document
+  (block_element
+    (section_block
+      (admonition
+        (admonition_note)
+        (line)))))
+
+================================================
+an indented line wraps a description list definition
+================================================
+
+Term:: First.
+  Second.
+
+---
+
+(document
+  (block_element
+    (section_block
+      (description_list
+        (description_list_item
+          (term)
+          (description_marker)
+          (line))))))
+
+================================================
+an indented definition below the term stays one line
+================================================
+
+Term::
+  First.
+  Second.
+
+---
+
+(document
+  (block_element
+    (section_block
+      (description_list
+        (description_list_item
+          (term)
+          (description_marker)
+          (line))))))
+
+================================================
+an indented delimiter line wraps a paragraph
+================================================
+
+Para
+  ----
+  x
+
+---
+
+(document
+  (block_element
+    (section_block
+      (paragraph
+        (line)
+        (line)
+        (line)))))
+
+================================================
+an indented line after a blank line stays literal
+================================================
+
+Para.
+
+  literal
+
+---
+
+(document
+  (block_element
+    (section_block
+      (paragraph
+        (line))))
+  (block_element
+    (section_block
+      (ident_block
+        (ident_block_line
+          (ident_marker))))))
+
+================================================
+an indented line after a list item and a blank line stays literal
+================================================
+
+* Item.
+
+  literal
+
+---
+
+(document
+  (block_element
+    (section_block
+      (list
+        (unordered_list
+          (unordered_list_item
+            (unordered_list_marker
+              (list_marker_star))
+            (line))))))
+  (block_element
+    (section_block
+      (ident_block
+        (ident_block_line
+          (ident_marker))))))
+
+================================================
+an indented line stays in its cell
+================================================
+
+|===
+|a
+  b
+|===
+
+---
+
+(document
+  (block_element
+    (section_block
+      (table_block
+        (table_block_marker)
+        (table_cell
+          (table_cell_content))
+        (table_block_marker)))))
+
+================================================
+an indented cell start opens the next cell
+================================================
+
+|===
+|a
+  |b
+|===
+
+---
+
+(document
+  (block_element
+    (section_block
+      (table_block
+        (table_block_marker)
+        (table_cell
+          (table_cell_content))
+        (table_cell
+          (table_cell_content))
+        (table_block_marker)))))
+
+================================================
+an unindented line wraps an admonition paragraph
+================================================
+
+NOTE: First.
+Second.
+
+---
+
+(document
+  (block_element
+    (section_block
+      (admonition
+        (admonition_note)
+        (line)))))
+
+================================================
+an admonition in a list continuation ends at the next item
+================================================
+
+* a
++
+NOTE: x
+  y
+* b
+
+---
+
+(document
+  (block_element
+    (section_block
+      (list
+        (unordered_list
+          (unordered_list_item
+            (unordered_list_marker
+              (list_marker_star))
+            (line)
+            (list_continuation)
+            (block_element
+              (section_block
+                (admonition
+                  (admonition_note)
+                  (line)))))
+          (unordered_list_item
+            (unordered_list_marker
+              (list_marker_star))
+            (line)))))))
+
+================================================
+an indented definition below the term ends at the next term
+================================================
+
+Term::
+  First.
+Other:: def
+
+---
+
+(document
+  (block_element
+    (section_block
+      (description_list
+        (description_list_item
+          (term)
+          (description_marker)
+          (line))
+        (description_list_item
+          (term)
+          (description_marker)
+          (line))))))
+
+================================================
+an indented list line below a term is no definition
+================================================
+
+Term::
+  * nested
+
+---
+
+(document
+  (block_element
+    (section_block
+      (description_list
+        (description_list_item
+          (term)
+          (description_marker)))))
+  (block_element
+    (section_block
+      (ident_block
+        (ident_block_line
+          (ident_marker))))))
+
+================================================
+an indented line wraps a checklist item
+================================================
+
+* [x] Done.
+  Next.
+
+---
+
+(document
+  (block_element
+    (section_block
+      (list
+        (checked_list
+          (checked_list_item
+            (checked_list_marker
+              (unordered_list_marker
+                (list_marker_star))
+              (checked_list_marker_checked))
+            (line)))))))

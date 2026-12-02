@@ -20,22 +20,6 @@ deeper item is a sibling of the shallower one rather than a child.
 This is the single biggest structural gap. A correct fix needs the scanner to
 track a stack of marker depths; see [ROADMAP.md](ROADMAP.md).
 
-## Hanging-indent continuations under admonitions
-
-A hanging-indented continuation line under an admonition (or a paragraph) is
-parsed as an indented literal block, so it is highlighted as raw/monospace text:
-
-```
-NOTE: Line 1
-  Line 2      parsed as a separate indented literal block
-```
-
-This is upstream issue #41. The root cause is that the external scanner emits
-the indented-literal marker for any whitespace-led line without knowing whether
-that line starts a new block or continues the previous one, and blank lines (the
-real block separator) are invisible to the grammar. A clean fix needs reliable
-blank-line / line-ending tokenization; see [ROADMAP.md](ROADMAP.md).
-
 ## Paragraphs end at any line that might open a block
 
 Consecutive lines of prose form one `paragraph`, and constrained formatting
@@ -44,13 +28,16 @@ scanner joins a line to the paragraph above it only when it is sure the line is
 prose. Like Asciidoctor, it keeps a list item line (`* item`, `. item`, `1. item`,
 `<1> callout`) or a description list term line (`term:: text`, `term;; text`) in
 the paragraph. A prose line right below a list item line, with no blank line
-between, wraps the item's text instead of starting a paragraph. That text and a
-paragraph attached to a list item end at a list or description list line, where
-the next item starts. Beyond that, a paragraph also ends before an indented
-line, a line that starts with anything else but a letter or digit (a non-ASCII
-character counts as a letter), a line that starts with an admonition label
-(`NOTE:`), a line that contains another `::` or `;;` (a block macro such as
-`image::x[]`, a
+between, wraps the item's text instead of starting a paragraph. An indented line
+right below a paragraph, a list item, a description list definition or an
+admonition paragraph wraps its text too; an indented line after a blank line is
+a literal paragraph. That text, an admonition paragraph and a paragraph attached
+to a list item end at a list or description list line, where the next item
+starts (an indented one included, which then parses as a literal paragraph, as
+lists do not nest). Beyond that, a paragraph also ends before a line that
+starts with anything else but a letter or digit (a non-ASCII character counts as
+a letter), a line that starts with an admonition label (`NOTE:`), a line that
+contains another `::` or `;;` (a block macro such as `image::x[]`, a
 preprocessor directive, or prose such as `std::vector`), and a line longer than
 512 characters. Asciidoctor would keep those lines in the paragraph; here they
 start a paragraph of their own, as every line did before. A line that is not

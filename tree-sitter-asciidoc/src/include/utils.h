@@ -79,7 +79,8 @@ typedef enum TokenType {
     TOKEN_HEADER_END,
     TOKEN_HEADER_ENTRY,
     TOKEN_HEADER_MORE,
-    TOKEN_ATTRIBUTION_BREAK
+    TOKEN_ATTRIBUTION_BREAK,
+    TOKEN_DLIST_DEF_INDENT
 } TokenType;
 
 /// What `peek_heading_level` returns for a level-0 heading (`= Title`), after

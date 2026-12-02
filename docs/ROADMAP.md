@@ -6,7 +6,7 @@ wish list and a record of analysis, not a commitment or a schedule.
 
 ## Reliable line-ending / blank-line tokenization
 
-This is the keystone change that unblocks the next two items. Today blank lines
+This is the keystone change that unblocks the next item. Today blank lines
 are consumed as `_NEWLINE` extras and are invisible to the grammar, and the
 external scanner cannot reliably tell "start of a block" from "middle of a
 block" because plain content lines never go through it (and tree-sitter discards
@@ -29,15 +29,6 @@ level), emit nest/dedent tokens (like indentation-based INDENT/DEDENT), serializ
 the stack, and wrap nested lists in the grammar. This is the deepest scanner
 change of the set and shares the line-tracking machinery above. It handles mixed
 marker styles and multi-level dedents the way Asciidoctor does.
-
-## Hanging-indent continuations
-
-Addresses upstream issue #41
-([hanging indents](LIMITATIONS.md#hanging-indent-continuations-under-admonitions)).
-Once block-start state is reliable (first item above), the indented-literal
-marker can be gated so a continuation line under an admonition / paragraph / list
-item stays text instead of becoming a literal block, while a genuine indented
-literal block after a blank line still parses correctly.
 
 ## Smaller, self-contained improvements
 

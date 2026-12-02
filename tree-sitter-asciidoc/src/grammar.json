@@ -3567,13 +3567,30 @@
             "type": "CHOICE",
             "members": [
               {
-                "type": "ALIAS",
-                "content": {
-                  "type": "SYMBOL",
-                  "name": "_item_line"
-                },
-                "named": true,
-                "value": "line"
+                "type": "SEQ",
+                "members": [
+                  {
+                    "type": "CHOICE",
+                    "members": [
+                      {
+                        "type": "SYMBOL",
+                        "name": "_dlist_def_indent"
+                      },
+                      {
+                        "type": "BLANK"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "ALIAS",
+                    "content": {
+                      "type": "SYMBOL",
+                      "name": "_item_line"
+                    },
+                    "named": true,
+                    "value": "line"
+                  }
+                ]
               },
               {
                 "type": "BLANK"
@@ -3756,8 +3773,13 @@
           }
         },
         {
-          "type": "SYMBOL",
-          "name": "line"
+          "type": "ALIAS",
+          "content": {
+            "type": "SYMBOL",
+            "name": "_item_line"
+          },
+          "named": true,
+          "value": "line"
         }
       ]
     },
@@ -5570,6 +5592,10 @@
     {
       "type": "SYMBOL",
       "name": "_attribution_break"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "_dlist_def_indent"
     },
     {
       "type": "SYMBOL",

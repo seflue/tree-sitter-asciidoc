@@ -163,11 +163,11 @@ Some prose
       (body))))
 
 ====================|||
-paragraph: ends before an indented literal
+paragraph: an indented line wraps it
 ====================|||
 
 Some prose
-  indented literal
+  indented line
 
 -----|||
 
@@ -175,12 +175,8 @@ Some prose
   (block_element
     (section_block
       (paragraph
-        (line))))
-  (block_element
-    (section_block
-      (ident_block
-        (ident_block_line
-          (ident_marker))))))
+        (line)
+        (line)))))
 
 ====================|||
 paragraph: ends before a block macro

@@ -56,20 +56,10 @@ function createElement(node) {
         (open_block_marker)
         (section_block
           (paragraph
+            (line)
+            (line)
+            (line)
             (line)))
-        (section_block
-          (ident_block
-            (ident_block_line
-              (ident_marker)
-              (callout_marker))))
-        (section_block
-          (ident_block
-            (ident_block_line
-              (ident_marker))))
-        (section_block
-          (ident_block
-            (ident_block_line
-              (ident_marker))))
         (section_block
           (ident_block
             (ident_block_line

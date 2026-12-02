@@ -808,6 +808,31 @@ bool tree_sitter_asciidoc_external_scanner_scan(void *payload, TSLexer *lexer, c
             }
         }
 
+        // An indented line right below a term without a definition on its line is
+        // the definition, unless it opens a nested list. Like the marker of a literal
+        // paragraph, the token takes the indentation.
+        if(lexer->get_column(lexer) == 0 && valid_symbols[TOKEN_DLIST_DEF_INDENT] &&
+           is_white_space(lexer->lookahead)) {
+            skip_white_space(lexer);
+            if(!is_new_line(lexer->lookahead) && !is_eof(lexer)) {
+                lexer->mark_end(lexer);
+                i32 line[PARAGRAPH_PEEK];
+                usize len = 0;
+                // A longer line is checked on its start, which holds any list marker.
+                read_peek_line(lexer, line, &len);
+                bool nested_list = is_list_line(line, len) || is_dlist_line(line, len);
+                if(!nested_list) {
+                    lexer->result_symbol = TOKEN_DLIST_DEF_INDENT;
+                    return true;
+                }
+                if(valid_symbols[TOKEN_IDENT_MARKER]) {
+                    lexer->result_symbol = TOKEN_IDENT_MARKER;
+                    return true;
+                }
+                return false;
+            }
+        }
+
         if(
             lexer->get_column(lexer) == 0 && valid_symbols[TOKEN_IDENT_MARKER] && is_white_space(lexer->lookahead)
         ) {
@@ -1844,9 +1869,25 @@ static inline bool is_hyphen_text_line(i32 const *line, usize len) {
 /// (`in_table`) a line opening the next cell is no prose either, as
 /// Asciidoctor splits a table into cells before it reads their content.
 static inline bool is_prose_line(i32 const *line, usize len, bool in_list, bool in_table) {
-    // Blank or indented.
-    if(len == 0 || is_white_space(line[0])) {
+    if(len == 0) {
         return false;
+    }
+
+    // Indented: Asciidoctor reads the line as text of the open paragraph or item,
+    // as a literal paragraph opens only after a blank line. Only an indented list
+    // line in a list and an indented cell start in a table end the text.
+    if(is_white_space(line[0])) {
+        usize i = 0;
+        while(i < len && is_white_space(line[i])) {
+            i++;
+        }
+        if(i == len) {
+            return false;
+        }
+        if(in_list && (is_list_line(line + i, len - i) || is_dlist_line(line + i, len - i))) {
+            return false;
+        }
+        return !(in_table && (line[i] == '|' || is_cell_start_line(line + i, len - i)));
     }
 
     if(in_table && is_cell_start_line(line, len)) {

@@ -214,7 +214,7 @@ module.exports = grammar({
         seq(
           $.term,
           $.description_marker,
-          optional(alias($._item_line, $.line)),
+          optional(seq(optional($._dlist_def_indent), alias($._item_line, $.line))),
           optional(seq($.list_continuation, alias($._dlist_block_element, $.block_element))),
         ),
       ),
@@ -238,7 +238,7 @@ module.exports = grammar({
         ),
         ':',
         token.immediate(' '),
-        $.line,
+        alias($._item_line, $.line),
       ),
     block_macro: $ =>
       seq(
@@ -423,9 +423,11 @@ module.exports = grammar({
       ),
 
     line: $ => seq(/[^\r\n]+/, $._block_end),
-    // The text of a list or description list item. As in Asciidoctor, a
-    // prose line right below it (no blank line between) wraps the text, and
-    // the next list line starts the next item.
+    // The text of a list item, a description list item or an admonition
+    // paragraph. As in Asciidoctor, a prose line right below it (no blank line
+    // between, indented or not) wraps the text, and the next list line starts
+    // the next item. An admonition paragraph ends at a list line too, as it
+    // may sit in a list continuation.
     _item_line: $ =>
       seq(
         /[^\r\n]+/,
@@ -560,6 +562,11 @@ module.exports = grammar({
     // attribution line (`-- Someone`). The attribution belongs to the
     // paragraph only on the next line, not across a blank line.
     $._attribution_break,
+    // A zero-width token at the start of an indented line right below a term
+    // with no definition on its line (`Term::` / `  text`). Asciidoctor
+    // reads that line as the definition, so the scanner hands this out in
+    // place of the marker of a literal paragraph.
+    $._dlist_def_indent,
     // A token the scanner never produces. It is valid only inside a section,
     // so a parse state inside a section never shares its lexer mode with one
     // at the document level, where a section of any level may open too.
