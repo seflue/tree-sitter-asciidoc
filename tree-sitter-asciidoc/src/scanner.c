@@ -8,7 +8,7 @@
 static inline bool open_table_end(Scanner const *self, const bool *valid_symbols, TokenType *marker);
 static inline bool end_open_table(Scanner *self, TSLexer *lexer, TokenType marker);
 static inline bool scanner_encloses(Scanner const *self, BlockKind kind, usize counter);
-static inline bool table_ends_before_title_attrs(Scanner const *self, TSLexer *lexer);
+static inline bool table_ends_before_title_attrs(TSLexer *lexer);
 static inline bool title_valid(const bool *valid_symbols);
 
 #ifndef LIST_INIT_SIZE
@@ -123,7 +123,7 @@ bool tree_sitter_asciidoc_external_scanner_scan(void *payload, TSLexer *lexer, c
         if(open_table_end(s, valid_symbols, &table_end) &&
            (start_pos == 0 || scanner_top(s)->kind == BLOCK_KIND_TABLE)) {
             lexer->mark_end(lexer);
-            return table_ends_before_title_attrs(s, lexer) && end_open_table(s, lexer, table_end);
+            return table_ends_before_title_attrs(lexer) && end_open_table(s, lexer, table_end);
         }
     }
 
@@ -1722,7 +1722,7 @@ static inline bool scanner_encloses(Scanner const *self, BlockKind kind, usize c
 /// before the line ending then, so the attribute
 /// lines go with the title instead of turning the table into an ERROR.  In a CSV or DSV table
 /// this is only asked at a blank line: a line there is a record, whatever it holds.
-static inline bool table_ends_before_title_attrs(Scanner const *self, TSLexer *lexer) {
+static inline bool table_ends_before_title_attrs(TSLexer *lexer) {
     while(is_newline(lexer->lookahead)) {
         skip_line_ending(lexer);
     }
