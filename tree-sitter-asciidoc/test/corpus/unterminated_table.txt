@@ -1,0 +1,273 @@
+================|||
+open table ends before a section title
+================|||
+
+|===
+|a
+
+== N
+-------------------|||
+
+(document
+  (block_element
+    (section_block
+      (table_block
+        (table_block_marker)
+        (table_cell
+          (table_cell_content))
+        (table_block_marker))))
+  (block_element
+    (section
+      (title1
+        (title_h1_marker)
+        (line)))))
+
+================|||
+open table ends before attribute and anchor lines above a section title
+================|||
+
+|===
+|a
+
+[[n]]
+[#n]
+== N
+-------------------|||
+
+(document
+  (block_element
+    (section_block
+      (table_block
+        (table_block_marker)
+        (table_cell
+          (table_cell_content))
+        (table_block_marker))))
+  (block_element
+    (section
+      (block_anchor
+        (block_anchor_marker)
+        (id)
+        (block_anchor_marker))
+      (element_attr
+        (element_attr_marker)
+        (positional_attr
+          (id))
+        (element_attr_marker))
+      (title1
+        (title_h1_marker)
+        (line)))))
+
+================|||
+open table ends before an attribute line right below its last row
+================|||
+
+|===
+|a
+[#n]
+== N
+-------------------|||
+
+(document
+  (block_element
+    (section_block
+      (table_block
+        (table_block_marker)
+        (table_cell
+          (table_cell_content))
+        (table_block_marker))))
+  (block_element
+    (section
+      (element_attr
+        (element_attr_marker)
+        (positional_attr
+          (id))
+        (element_attr_marker))
+      (title1
+        (title_h1_marker)
+        (line)))))
+
+================|||
+open csv table ends before a section title
+================|||
+
+,===
+a,b
+
+== N
+-------------------|||
+
+(document
+  (block_element
+    (section_block
+      (csv_table_block
+        (csv_table_block_marker)
+        (csv_record
+          (table_cell_content)
+          (table_cell_content))
+        (csv_table_block_marker))))
+  (block_element
+    (section
+      (title1
+        (title_h1_marker)
+        (line)))))
+
+================|||
+open table of another length does not hide the next table
+================|||
+
+|====
+|a
+
+== N
+
+|===
+|b
+|===
+-------------------|||
+
+(document
+  (block_element
+    (section_block
+      (table_block
+        (table_block_marker)
+        (table_cell
+          (table_cell_content))
+        (table_block_marker))))
+  (block_element
+    (section
+      (title1
+        (title_h1_marker)
+        (line))
+      (section_block
+        (table_block
+          (table_block_marker)
+          (table_cell
+            (table_cell_content))
+          (table_block_marker))))))
+
+================|||
+open table ends at the closing line of the example block around it
+================|||
+
+====
+|===
+|a
+====
+-------------------|||
+
+(document
+  (block_element
+    (section_block
+      (delimited_block
+        (delimited_block_start_marker)
+        (section_block
+          (table_block
+            (table_block_marker)
+            (table_cell
+              (table_cell_content))
+            (table_block_marker)))
+        (delimited_block_end_marker)))))
+
+================|||
+table delimiter after a section title opens another table, unlike Asciidoctor
+================|||
+
+|===
+|a
+
+== N
+
+|===
+|b
+-------------------|||
+
+(document
+  (block_element
+    (section_block
+      (table_block
+        (table_block_marker)
+        (table_cell
+          (table_cell_content))
+        (table_block_marker))))
+  (block_element
+    (section
+      (title1
+        (title_h1_marker)
+        (line))
+      (section_block
+        (table_block
+          (table_block_marker)
+          (table_cell
+            (table_cell_content))
+          (table_block_marker))))))
+
+================|||
+section title in a cell ends the table, also when its delimiter follows
+================|||
+
+|===
+|a
+
+== N
+|===
+-------------------|||
+
+(document
+  (block_element
+    (section_block
+      (table_block
+        (table_block_marker)
+        (table_cell
+          (table_cell_content))
+        (table_block_marker))))
+  (block_element
+    (section
+      (title1
+        (title_h1_marker)
+        (line))
+      (section_block
+        (table_block
+          (table_block_marker)
+          (table_block_marker))))))
+
+================|||
+section title at the start of an a cell of an open table stays in the cell
+================|||
+
+|===
+a|
+== N
+-------------------|||
+
+(document
+  (block_element
+    (section_block
+      (table_block
+        (table_block_marker)
+        (table_cell
+          (table_cell_attr)
+          (section_block
+            (title1
+              (title_h1_marker)
+              (line))))
+        (table_block_marker)))))
+
+================|||
+open table on the last line of a section
+================|||
+
+== N
+
+|===
+-------------------|||
+
+(document
+  (block_element
+    (section
+      (title1
+        (title_h1_marker)
+        (line))
+      (section_block
+        (table_block
+          (table_block_marker)
+          (table_block_marker))))))

@@ -5,6 +5,12 @@
 #include "tree_sitter/alloc.h"
 #include "tree_sitter/parser.h"
 
+static inline bool open_table_end(Scanner const *self, const bool *valid_symbols, TokenType *marker);
+static inline bool end_open_table(Scanner *self, TSLexer *lexer, TokenType marker);
+static inline bool scanner_encloses(Scanner const *self, BlockKind kind, usize counter);
+static inline bool table_ends_before_title_attrs(Scanner const *self, TSLexer *lexer);
+static inline bool title_valid(const bool *valid_symbols);
+
 #ifndef LIST_INIT_SIZE
 #define LIST_INIT_SIZE 10
 #endif  // ifndef LIST_INIT_SIZE
@@ -66,6 +72,12 @@ bool tree_sitter_asciidoc_external_scanner_scan(void *payload, TSLexer *lexer, c
             lexer->result_symbol = TOKEN_BLOCK_COMMENT_END_MARKER;
             return true;
         }
+        // So does a table, see open_table_end(). An opener on the last line of a section
+        // turned into an ERROR under error recovery.
+        TokenType table_end = TOKEN_TABLE_BLOCK_MARKER;
+        if(open_table_end(s, valid_symbols, &table_end)) {
+            return end_open_table(s, lexer, table_end);
+        }
     }
 
     // Whether the table opened with a header row was settled while its `|===` was scanned,
@@ -99,6 +111,20 @@ bool tree_sitter_asciidoc_external_scanner_scan(void *payload, TSLexer *lexer, c
         }
 
         return false;
+    }
+
+    // An open table ends before the line ending ahead when attribute or anchor lines above a
+    // section title follow it, see table_ends_before_title_attrs().  It is settled here, at the
+    // line ending, because the `[` line itself is read as one token or another before what is
+    // below it is known.  Inside a paragraph the line ending belongs to the paragraph tokens.
+    if(is_newline(lexer->lookahead) && !valid_symbols[TOKEN_PARAGRAPH_SOFT_BREAK] &&
+       !valid_symbols[TOKEN_LIST_PARAGRAPH_SOFT_BREAK] && !valid_symbols[TOKEN_ATTRIBUTION_BREAK]) {
+        TokenType table_end = TOKEN_TABLE_BLOCK_MARKER;
+        if(open_table_end(s, valid_symbols, &table_end) &&
+           (start_pos == 0 || scanner_top(s)->kind == BLOCK_KIND_TABLE)) {
+            lexer->mark_end(lexer);
+            return table_ends_before_title_attrs(s, lexer) && end_open_table(s, lexer, table_end);
+        }
     }
 
     // The line ending inside a paragraph joins the next line to it only when that
@@ -286,13 +312,27 @@ bool tree_sitter_asciidoc_external_scanner_scan(void *payload, TSLexer *lexer, c
         if(lexer->get_column(lexer) == 0) {
             switch(lexer->lookahead) {
                 case '=': {
-                    consume('=', lexer, false, NULL, USIZE_MAX);
-                    lexer->mark_end(lexer);
+                    // An open table may end before this line, with an end marker of no
+                    // width, so the token end stays at the line start until that is settled.
+                    TokenType table_end = TOKEN_TABLE_BLOCK_MARKER;
+                    bool in_open_table = open_table_end(s, valid_symbols, &table_end) && !title_valid(valid_symbols);
+                    if(in_open_table) {
+                        lexer->mark_end(lexer);
+                        skip_run(lexer, '=');
+                    } else {
+                        consume('=', lexer, false, NULL, USIZE_MAX);
+                        lexer->mark_end(lexer);
+                    }
                     usize run = lexer->get_column(lexer);
                     bool blank_follows = is_white_space(lexer->lookahead);
                     if(!scanner_is_matching_raw_block(s)) {
                         usize counter = run;
                         if(counter >= 4 && delimiter_line_ends(lexer)) {
+                            // The closing line of an example block around the table: Asciidoctor
+                            // reads the block's lines first, so the table ends inside it.
+                            if(in_open_table && scanner_encloses(s, BLOCK_KIND_DELIMITED, counter)) {
+                                return end_open_table(s, lexer, table_end);
+                            }
                             lexer->mark_end(lexer);
                             if(scanner_is_matching(s, BLOCK_KIND_DELIMITED, counter)) {
                                 lexer->result_symbol = TOKEN_DELIMITED_BLOCK_END_MARKER;
@@ -308,9 +348,15 @@ bool tree_sitter_asciidoc_external_scanner_scan(void *payload, TSLexer *lexer, c
                     if(!scanner_is_matching_raw_block(s)) {
                         usize level = TOKEN_TITLE_H0_MARKER - 1 + run;
                         if(level <= TOKEN_TITLE_H5_MARKER && blank_follows && heading_text_follows(lexer)) {
+                            if(in_open_table) {
+                                return end_open_table(s, lexer, table_end);
+                            }
                             lexer->result_symbol = level;
                             return true;
                         }
+                    }
+                    if(in_open_table) {
+                        return false;
                     }
                     break;
                 }
@@ -318,15 +364,28 @@ bool tree_sitter_asciidoc_external_scanner_scan(void *payload, TSLexer *lexer, c
                     // Markdown-style ATX heading (compat syntax): a run of `#`
                     // maps to the same section levels as `=` (`#` -> level 0,
                     // `######` -> level 5), requiring a space before the title.
-                    consume('#', lexer, false, NULL, USIZE_MAX);
-                    lexer->mark_end(lexer);
+                    TokenType table_end = TOKEN_TABLE_BLOCK_MARKER;
+                    bool in_open_table = open_table_end(s, valid_symbols, &table_end) && !title_valid(valid_symbols);
+                    if(in_open_table) {
+                        lexer->mark_end(lexer);
+                        skip_run(lexer, '#');
+                    } else {
+                        consume('#', lexer, false, NULL, USIZE_MAX);
+                        lexer->mark_end(lexer);
+                    }
                     if(!scanner_is_matching_raw_block(s)) {
                         usize level = TOKEN_TITLE_H0_MARKER - 1 + lexer->get_column(lexer);
                         if(level <= TOKEN_TITLE_H5_MARKER && is_white_space(lexer->lookahead) &&
                            heading_text_follows(lexer)) {
+                            if(in_open_table) {
+                                return end_open_table(s, lexer, table_end);
+                            }
                             lexer->result_symbol = level;
                             return true;
                         }
+                    }
+                    if(in_open_table) {
+                        return false;
                     }
                     break;
                 }
@@ -1607,6 +1666,79 @@ static inline bool finish_cell_attr(TSLexer *lexer, const bool *valid_symbols, i
         return true;
     }
     return false;
+}
+
+/// Whether a table is on top of the stack and the parser can end it here; `marker` gets the
+/// token that ends it.  A table nothing has closed ends, with an end marker of no width, before
+/// a section title and before the closing line of an example block around it.  A table holds no
+/// section, so a title shows where its closing line is missing.  Asciidoctor instead reads on to
+/// the next line with the table's delimiter, across titles, or to the end of the input.  Left to
+/// error recovery, the table stayed on the stack, so the next table opener of another length read
+/// as text, and an example block around the table turned it into an ERROR.
+static inline bool open_table_end(Scanner const *self, const bool *valid_symbols, TokenType *marker) {
+    Node const *top = scanner_top(self);
+    if(top == NULL) {
+        return false;
+    }
+    switch(top->kind) {
+        case BLOCK_KIND_TABLE: *marker = TOKEN_TABLE_BLOCK_MARKER; break;
+        case BLOCK_KIND_CSV_TABLE: *marker = TOKEN_CSV_TABLE_BLOCK_MARKER; break;
+        case BLOCK_KIND_DSV_TABLE: *marker = TOKEN_DSV_TABLE_BLOCK_MARKER; break;
+        default: return false;
+    }
+    return valid_symbols[*marker];
+}
+
+/// Whether a section title can start here, as at the start of an `a` cell, where it is content
+/// of the cell and no reason to end the table.
+static inline bool title_valid(const bool *valid_symbols) {
+    for(int level = TOKEN_TITLE_H0_MARKER; level <= TOKEN_TITLE_H5_MARKER; level++) {
+        if(valid_symbols[level]) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/// Ends the table on top of the stack with `marker`, whose end the caller has set at the line start.
+static inline bool end_open_table(Scanner *self, TSLexer *lexer, TokenType marker) {
+    scanner_pop(self);
+    lexer->result_symbol = marker;
+    return true;
+}
+
+/// Whether a block of `kind` and `counter` is open below the top of the stack.
+static inline bool scanner_encloses(Scanner const *self, BlockKind kind, usize counter) {
+    for(usize i = 0; i + 1 < self->len; i++) {
+        if(self->buffer[i].kind == kind && self->buffer[i].counter == counter) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/// With the lexer at a line ending inside the table on top of the stack: whether block attribute
+/// or anchor lines follow it, after any blank lines, then a section title.  The table ends
+/// before the line ending then, so the attribute
+/// lines go with the title instead of turning the table into an ERROR.  In a CSV or DSV table
+/// this is only asked at a blank line: a line there is a record, whatever it holds.
+static inline bool table_ends_before_title_attrs(Scanner const *self, TSLexer *lexer) {
+    while(is_newline(lexer->lookahead)) {
+        skip_line_ending(lexer);
+    }
+    if(lexer->lookahead != '[') {
+        return false;
+    }
+    lexer->advance(lexer, false);
+    if(lexer->lookahead == '[') {
+        lexer->advance(lexer, false);
+        if(!rest_of_line_is_block_anchor(lexer)) {
+            return false;
+        }
+    } else if(!rest_of_line_is_attr_list(lexer)) {
+        return false;
+    }
+    return peek_heading_level(lexer) > 0;
 }
 
 static inline bool scanner_is_matching(Scanner const *self, BlockKind kind, usize counter) {

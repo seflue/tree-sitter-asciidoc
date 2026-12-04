@@ -414,7 +414,7 @@ para
     (section_block
       (table_block
         (table_block_marker)
-        (MISSING table_block_marker)))))
+        (table_block_marker)))))
 
 ================|||
 literal block opened on the last line
@@ -454,7 +454,7 @@ para
     (section_block
       (csv_table_block
         (csv_table_block_marker)
-        (MISSING csv_table_block_marker)))))
+        (csv_table_block_marker)))))
 
 ================|||
 nested table closed on the last line
@@ -478,4 +478,4 @@ a|
           (ntable_block_marker)
           (ntable_cell)
           (ntable_block_marker))
-        (MISSING table_block_marker)))))
+        (table_block_marker)))))
