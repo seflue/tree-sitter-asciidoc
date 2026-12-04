@@ -36,7 +36,6 @@ static inline void scanner_free(Scanner *self);
 
 static inline Node *scanner_top(Scanner const *self);
 static inline bool scanner_is_matching_raw_block(Scanner *self);
-static inline bool scanner_is_expect_block_start(Scanner const *self);
 /**
  * @brief check scanner is matching a block
  *
